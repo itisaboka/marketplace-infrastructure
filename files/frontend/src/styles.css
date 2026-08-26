@@ -1,0 +1,17 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  color: #182230;
+  background: #f4f6f8;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+main {
+  width: min(1120px, calc(100% - 32px));
+  margin: 80px auto;
+}

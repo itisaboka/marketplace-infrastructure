@@ -20,6 +20,22 @@
         group: aboka
         mode: "0644"
 
+    - name: Create frontend directory
+      ansible.builtin.file:
+        path: /opt/marketplace/frontend
+        state: directory
+        owner: aboka
+        group: aboka
+        mode: "0755"
+
+    - name: Copy frontend source files
+      ansible.builtin.copy:
+        src: files/frontend/
+        dest: /opt/marketplace/frontend/
+        owner: aboka
+        group: aboka
+        mode: preserve
+
     - name: Update Docker Compose file
       ansible.builtin.template:
         src: templates/compose.yaml.j2
@@ -33,6 +49,7 @@
         project_src: /opt/marketplace
         state: present
         pull: missing
+        recreate: always
 
     - name: Start firewalld
       ansible.builtin.systemd_service:
