@@ -18,3 +18,9 @@ scrape_configs:
     static_configs:
       - targets:
           - cadvisor:8080
+
+  - job_name: marketplace-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - backend:8000

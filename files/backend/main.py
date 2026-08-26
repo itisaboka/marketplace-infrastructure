@@ -1,12 +1,21 @@
 import os
+from time import perf_counter
 from contextlib import asynccontextmanager
 from datetime import datetime
 
 import psycopg
 from psycopg.rows import dict_row
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Histogram,
+    generate_latest,
+)
 
 def get_connection():
     return psycopg.connect(
@@ -45,6 +54,40 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+HTTP_REQUESTS = Counter(
+    "marketplace_http_requests_total",
+    "Total number of HTTP requests",
+    ["method", "route", "status_code"],
+)
+
+HTTP_REQUEST_DURATION = Histogram(
+    "marketplace_http_request_duration_seconds",
+    "HTTP request duration in seconds",
+    ["method", "route"],
+)
+
+
+@app.middleware("http")
+async def collect_http_metrics(request: Request, call_next):
+    started_at = perf_counter()
+    response = await call_next(request)
+
+    route = request.scope.get("route")
+    route_path = getattr(route, "path", "unmatched")
+
+    HTTP_REQUESTS.labels(
+        method=request.method,
+        route=route_path,
+        status_code=str(response.status_code),
+    ).inc()
+
+    HTTP_REQUEST_DURATION.labels(
+        method=request.method,
+        route=route_path,
+    ).observe(perf_counter() - started_at)
+
+    return response
+
 
 class ListingCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
@@ -79,6 +122,13 @@ def health():
             status_code=503,
             detail="Database unavailable",
         )
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
+    )
 
 
 @app.post("/listings", response_model=Listing, status_code=201)
@@ -137,3 +187,4 @@ def get_listing(listing_id: int):
         )
 
     return row
+

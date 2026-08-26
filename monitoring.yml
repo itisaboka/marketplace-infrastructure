@@ -19,6 +19,18 @@
         owner: aboka
         group: aboka
         mode: "0644"
+      notify: Restart Prometheus
+
+    - name: Apply Prometheus configuration changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Copy Prometheus configuration
+      ansible.builtin.copy:
+        src: files/prometheus/prometheus.yml
+        dest: /opt/marketplace/prometheus/prometheus.yml
+        owner: aboka
+        group: aboka
+        mode: "0644"
 
     - name: Create Grafana provisioning directory
       ansible.builtin.file:
@@ -93,3 +105,8 @@
         msg:
           - "Prometheus is ready"
           - "Grafana is ready"
+  handlers:
+    - name: Restart Prometheus
+      ansible.builtin.command:
+        cmd: docker compose --project-directory /opt/marketplace restart prometheus
+      changed_when: true
