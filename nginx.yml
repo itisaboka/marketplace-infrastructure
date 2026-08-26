@@ -1,0 +1,62 @@
+---
+- name: Deploy marketplace Nginx
+  hosts: marketplace
+  become: true
+
+  tasks:
+    - name: Create Nginx directory
+      ansible.builtin.file:
+        path: /opt/marketplace/nginx
+        state: directory
+        owner: aboka
+        group: aboka
+        mode: "0755"
+
+    - name: Copy Nginx configuration
+      ansible.builtin.copy:
+        src: files/nginx/default.conf
+        dest: /opt/marketplace/nginx/default.conf
+        owner: aboka
+        group: aboka
+        mode: "0644"
+
+    - name: Update Docker Compose file
+      ansible.builtin.template:
+        src: templates/compose.yaml.j2
+        dest: /opt/marketplace/compose.yaml
+        owner: aboka
+        group: aboka
+        mode: "0644"
+
+    - name: Start marketplace services
+      community.docker.docker_compose_v2:
+        project_src: /opt/marketplace
+        state: present
+        pull: missing
+
+    - name: Start firewalld
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Allow HTTP through firewall
+      ansible.posix.firewalld:
+        service: http
+        permanent: true
+        immediate: true
+        state: enabled
+
+    - name: Wait until Nginx responds
+      ansible.builtin.uri:
+        url: http://127.0.0.1/health
+        status_code: 200
+        return_content: true
+      register: nginx_health
+      until: nginx_health.status == 200
+      retries: 12
+      delay: 5
+
+    - name: Show response through Nginx
+      ansible.builtin.debug:
+        var: nginx_health.json

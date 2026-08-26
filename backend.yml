@@ -1,0 +1,50 @@
+---
+- name: Deploy marketplace backend
+  hosts: marketplace
+  become: true
+
+  tasks:
+    - name: Create backend directory
+      ansible.builtin.file:
+        path: /opt/marketplace/backend
+        state: directory
+        owner: aboka
+        group: aboka
+        mode: "0755"
+
+    - name: Copy backend source files
+      ansible.builtin.copy:
+        src: files/backend/
+        dest: /opt/marketplace/backend/
+        owner: aboka
+        group: aboka
+        mode: preserve
+
+    - name: Update Docker Compose file
+      ansible.builtin.template:
+        src: templates/compose.yaml.j2
+        dest: /opt/marketplace/compose.yaml
+        owner: aboka
+        group: aboka
+        mode: "0644"
+
+    - name: Build and start marketplace services
+      community.docker.docker_compose_v2:
+        project_src: /opt/marketplace
+        state: present
+        build: always
+
+    - name: Wait until backend is ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/health
+        method: GET
+        status_code: 200
+        return_content: true
+      register: backend_health
+      until: backend_health.status == 200
+      retries: 12
+      delay: 5
+
+    - name: Show backend response
+      ansible.builtin.debug:
+        var: backend_health.json

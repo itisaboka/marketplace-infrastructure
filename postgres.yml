@@ -1,0 +1,49 @@
+---
+- name: Deploy marketplace PostgreSQL
+  hosts: marketplace
+  become: true
+
+  tasks:
+    - name: Create marketplace directory
+      ansible.builtin.file:
+        path: /opt/marketplace
+        state: directory
+        owner: aboka
+        group: aboka
+        mode: "0755"
+
+    - name: Create Docker Compose file
+      ansible.builtin.template:
+        src: templates/compose.yaml.j2
+        dest: /opt/marketplace/compose.yaml
+        owner: aboka
+        group: aboka
+        mode: "0644"
+
+    - name: Create PostgreSQL environment file
+      ansible.builtin.template:
+        src: templates/postgres.env.j2
+        dest: /opt/marketplace/postgres.env
+        owner: aboka
+        group: aboka
+        mode: "0600"
+      no_log: true
+
+    - name: Start PostgreSQL
+      community.docker.docker_compose_v2:
+        project_src: /opt/marketplace
+        state: present
+        pull: missing
+
+    - name: Wait until PostgreSQL is ready
+      ansible.builtin.command:
+        cmd: docker exec marketplace-postgres pg_isready -U marketplace -d marketplace
+      register: postgres_health
+      changed_when: false
+      until: postgres_health.rc == 0
+      retries: 12
+      delay: 5
+
+    - name: Show PostgreSQL status
+      ansible.builtin.debug:
+        var: postgres_health.stdout

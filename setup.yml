@@ -1,0 +1,26 @@
+---
+- name: Prepare marketplace server
+  hosts: marketplace
+  become: true
+
+  tasks:
+    - name: Update installed packages
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+
+    - name: Install basic tools
+      ansible.builtin.dnf:
+        name:
+          - git
+          - curl
+          - wget
+          - vim
+          - tree
+        state: present
+
+    - name: Start SSH service
+      ansible.builtin.systemd_service:
+        name: sshd
+        state: started
+        enabled: true
