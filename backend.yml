@@ -36,7 +36,7 @@
 
     - name: Wait until backend is ready
       ansible.builtin.uri:
-        url: http://127.0.0.1:8000/health
+        url: http://127.0.0.1/health
         method: GET
         status_code: 200
         return_content: true
