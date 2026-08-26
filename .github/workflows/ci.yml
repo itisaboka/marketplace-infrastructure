@@ -63,3 +63,21 @@ jobs:
             setup.yml docker.yml ssh-key.yml \
             postgres.yml backend.yml nginx.yml monitoring.yml \
             --syntax-check
+      - name: Build backend image
+        run: docker build -t marketplace-backend:ci files/backend
+
+      - name: Build frontend image
+        run: docker build -t marketplace-frontend:ci files/frontend
+
+      - name: Check Ansible playbook syntax
+        run: |
+          ansible-playbook \
+            -i inventory.ini \
+            setup.yml \
+            docker.yml \
+            ssh-key.yml \
+            postgres.yml \
+            backend.yml \
+            nginx.yml \
+            monitoring.yml \
+            --syntax-check
