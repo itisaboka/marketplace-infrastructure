@@ -2,6 +2,7 @@ import os
 from time import perf_counter
 from contextlib import asynccontextmanager
 from datetime import datetime
+from auth import create_auth_tables, router as auth_router
 
 import psycopg
 from psycopg.rows import dict_row
@@ -45,7 +46,7 @@ async def lifespan(app: FastAPI):
             )
             """
         )
-
+        create_auth_tables()
     yield
 
 
@@ -54,6 +55,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.include_router(auth_router)
 HTTP_REQUESTS = Counter(
     "marketplace_http_requests_total",
     "Total number of HTTP requests",
