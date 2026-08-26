@@ -36,7 +36,7 @@
 
     - name: Wait until Prometheus is ready
       ansible.builtin.uri:
-        url: http://127.0.0.1:9090/-/ready
+        url: http://127.0.0.1:19090/-/ready
         status_code: 200
       register: prometheus_health
       until: prometheus_health.status == 200
