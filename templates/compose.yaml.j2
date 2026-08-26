@@ -118,9 +118,31 @@ services:
     networks:
       - marketplace
 
+  grafana:
+    image: grafana/grafana:13.1.0
+    container_name: marketplace-grafana
+    restart: unless-stopped
+
+    env_file:
+      - grafana.env
+
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro,Z
+
+    ports:
+      - "127.0.0.1:13000:3000"
+
+    depends_on:
+      - prometheus
+
+    networks:
+      - marketplace
+
 volumes:
   postgres_data:
   prometheus_data:
+  grafana_data:
 
 networks:
   marketplace:

@@ -20,6 +20,31 @@
         group: aboka
         mode: "0644"
 
+    - name: Create Grafana provisioning directory
+      ansible.builtin.file:
+        path: /opt/marketplace/grafana/provisioning/datasources
+        state: directory
+        owner: aboka
+        group: aboka
+        mode: "0755"
+
+    - name: Copy Grafana datasource configuration
+      ansible.builtin.copy:
+        src: files/grafana/provisioning/datasources/prometheus.yml
+        dest: /opt/marketplace/grafana/provisioning/datasources/prometheus.yml
+        owner: aboka
+        group: aboka
+        mode: "0644"
+
+    - name: Create Grafana environment file
+      ansible.builtin.template:
+        src: templates/grafana.env.j2
+        dest: /opt/marketplace/grafana.env
+        owner: aboka
+        group: aboka
+        mode: "0600"
+      no_log: true
+
     - name: Update Docker Compose file
       ansible.builtin.template:
         src: templates/compose.yaml.j2
@@ -27,6 +52,11 @@
         owner: aboka
         group: aboka
         mode: "0644"
+
+    - name: Validate Docker Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose --project-directory /opt/marketplace config --quiet
+      changed_when: false
 
     - name: Start monitoring services
       community.docker.docker_compose_v2:
@@ -43,6 +73,17 @@
       retries: 12
       delay: 5
 
-    - name: Show Prometheus status
+    - name: Wait until Grafana is ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:13000/api/health
+        status_code: 200
+      register: grafana_health
+      until: grafana_health.status == 200
+      retries: 12
+      delay: 5
+
+    - name: Show monitoring status
       ansible.builtin.debug:
-        msg: "Prometheus is ready"
+        msg:
+          - "Prometheus is ready"
+          - "Grafana is ready"
