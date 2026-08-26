@@ -1,0 +1,48 @@
+---
+- name: Deploy marketplace monitoring
+  hosts: marketplace
+  become: true
+
+  tasks:
+    - name: Create Prometheus directory
+      ansible.builtin.file:
+        path: /opt/marketplace/prometheus
+        state: directory
+        owner: aboka
+        group: aboka
+        mode: "0755"
+
+    - name: Copy Prometheus configuration
+      ansible.builtin.copy:
+        src: files/prometheus/prometheus.yml
+        dest: /opt/marketplace/prometheus/prometheus.yml
+        owner: aboka
+        group: aboka
+        mode: "0644"
+
+    - name: Update Docker Compose file
+      ansible.builtin.template:
+        src: templates/compose.yaml.j2
+        dest: /opt/marketplace/compose.yaml
+        owner: aboka
+        group: aboka
+        mode: "0644"
+
+    - name: Start monitoring services
+      community.docker.docker_compose_v2:
+        project_src: /opt/marketplace
+        state: present
+        pull: missing
+
+    - name: Wait until Prometheus is ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9090/-/ready
+        status_code: 200
+      register: prometheus_health
+      until: prometheus_health.status == 200
+      retries: 12
+      delay: 5
+
+    - name: Show Prometheus status
+      ansible.builtin.debug:
+        msg: "Prometheus is ready"
