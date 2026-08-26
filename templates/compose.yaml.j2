@@ -101,6 +101,7 @@ services:
     restart: unless-stopped
 
     command:
+      - "--web.enable-lifecycle"
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
       - "--storage.tsdb.retention.time=15d"
@@ -114,6 +115,28 @@ services:
 
     depends_on:
       - node-exporter
+
+    networks:
+      - marketplace
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.60.5
+    container_name: marketplace-cadvisor
+    restart: unless-stopped
+    privileged: true
+
+    devices:
+      - /dev/kmsg:/dev/kmsg
+
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+
+    expose:
+      - "8080"
 
     networks:
       - marketplace
