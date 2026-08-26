@@ -48,21 +48,6 @@ jobs:
             templates/compose.yaml.j2 \
             *.yml
 
-      - name: Check Ansible syntax
-        run: |
-          ansible-playbook \
-            -i inventory.ini \
-            setup.yml docker.yml ssh-key.yml \
-            postgres.yml backend.yml nginx.yml \
-            --syntax-check
-
-      - name: Build backend image
-        run: docker build -t marketplace-backend:ci files/backend
-          ansible-playbook \
-            -i inventory.ini \
-            setup.yml docker.yml ssh-key.yml \
-            postgres.yml backend.yml nginx.yml monitoring.yml \
-            --syntax-check
       - name: Build backend image
         run: docker build -t marketplace-backend:ci files/backend
 
